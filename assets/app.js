@@ -1,3 +1,4 @@
+import { assignmentCount, assignmentPage, assignmentRoute, assignmentSpeech, assignmentTitle, setupAssignment } from './spanish-assignment.js';
 import { subjects, lessons } from './content.js';
 
 const main = document.querySelector('main');
@@ -68,11 +69,19 @@ function questionCard(question, key) {
   </article>`;
 }
 
+function spanishAssignmentLink() {
+  const count = assignmentCount();
+  return `<div class="lesson-row"><div><h3 lang="es">${assignmentTitle}</h3>
+    <p>${count ? count + ' of 7 responses entered' : 'Tell a story in the first person, then write one from six scenes.'}</p></div>
+    <a class="button" href="#${assignmentRoute}">${count ? 'Continue assignment' : 'Open assignment'}</a></div>`;
+}
+
 function subjectPage(subject) {
   const { activity } = subject;
   return `<a class="back" href="#subjects">All subjects</a>
     <div class="page-banner ${subject.color}"><span class="tile-icon" aria-hidden="true">${subject.icon}</span>
       <h1>${subject.name}</h1><p>${subject.description}</p></div>
+    ${subject.id === 'spanish' ? `<section class="panel"><h2>Writing assignment</h2>${spanishAssignmentLink()}</section>` : ''}
     ${activity ? `${audioSettings()}<section class="panel" data-read>
       <div class="section-head"><h2>${activity.title}</h2>${listen('Read aloud', subject.id + '-intro')}</div><p>${activity.text}</p>
     </section><section class="panel"><h2>Try it</h2>${questionCard(activity, subject.id)}</section>` :
@@ -89,7 +98,7 @@ function review() {
       <p>${count(lesson)} of ${lesson.questions.length} practice questions completed</p>
       <progress aria-label="${lesson.title} progress" max="${lesson.questions.length}" value="${count(lesson)}"></progress></div>
       ${lessonLink(lesson)}</div>`).join('')}
-    </section><section class="panel"><h2>Quick practice</h2><ul class="review-list">
+    </section><section class="panel"><h2>Writing assignment</h2>${spanishAssignmentLink()}</section><section class="panel"><h2>Quick practice</h2><ul class="review-list">
       ${subjects.filter(subject => subject.activity).map(subject => `<li><a href="#${subject.id}">${subject.activity.title}</a>
         <span>${solved(subject.id) ? '✓ Completed' : 'Ready to try'}</span></li>`).join('')}
     </ul></section>`;
@@ -192,15 +201,17 @@ function speakWithDevice(button) {
     button.textContent = 'Audio unavailable';
     return;
   }
-  const copy = button.closest('[data-read]').cloneNode(true);
-  copy.querySelectorAll('[data-listen], [data-hint], [hidden], progress, [aria-hidden="true"]').forEach(element => element.remove());
-  const passage = [...copy.querySelectorAll('h1, h2, h3, p, li, [data-answer]')]
+  const assignmentPassage = assignmentSpeech(button);
+  const copy = button.closest('[data-read]')?.cloneNode(true);
+  if (!assignmentPassage && !copy) return;
+  copy?.querySelectorAll('[data-listen], [data-hint], [hidden], progress, [aria-hidden="true"]').forEach(element => element.remove());
+  const passage = assignmentPassage?.text ?? [...copy.querySelectorAll('h1, h2, h3, p, li, [data-answer]')]
     .map(element => element.textContent.trim()).filter(Boolean).join('. ')
     .replace(/m\/s²/g, 'meters per second squared').replace(/\bkg\b/g, 'kilograms')
     .replace(/(\d) N\b/g, '$1 newtons').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/=/g, ' equals ');
   stopAudio();
   const utterance = new SpeechSynthesisUtterance(passage);
-  utterance.lang = 'en-US';
+  utterance.lang = assignmentPassage?.lang || 'en-US';
   utterance.rate = Number(readingSpeed);
   activeSpeech = utterance;
   speechStatus.textContent = 'Reading aloud.';
@@ -217,15 +228,17 @@ function render(moveFocus = false) {
   const [route, lessonId, section] = location.hash.slice(1).split('/');
   const lesson = route === 'lesson' && lessons.find(item => item.id === lessonId);
   const subject = subjects.find(item => item.id === route);
-  const view = lesson ? 'lesson/' + lesson.id : subject?.id || 'home';
+  const assignment = route + '/' + lessonId === assignmentRoute;
+  const view = assignment ? assignmentRoute : lesson ? 'lesson/' + lesson.id : subject?.id || 'home';
   if (view !== currentView) {
     stopAudio();
     currentView = view;
-    main.innerHTML = lesson ? lessonPage(lesson) : view === 'review' ? review() : subject ? subjectPage(subject) : home();
+    main.innerHTML = assignment ? assignmentPage(listen, audioSettings) : lesson ? lessonPage(lesson) : view === 'review' ? review() : subject ? subjectPage(subject) : home();
     const speed = main.querySelector('[data-speed]');
     if (speed) speed.value = readingSpeed;
     if (lesson?.cartLab) updateCart();
-    document.title = (lesson?.title || subject?.name || 'Learning Center') + ' · Grade 6';
+    if (assignment) setupAssignment(main);
+    document.title = (assignment ? assignmentTitle : lesson?.title || subject?.name || 'Learning Center') + ' · Grade 6';
     document.querySelectorAll('[data-nav]').forEach(link => {
       if (link.dataset.nav === view) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
