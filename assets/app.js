@@ -1,5 +1,5 @@
 import * as mathAssignment from './math-expressions.js';
-import { assignmentCount, assignmentPage, assignmentRoute, assignmentSpeech, assignmentTitle, setupAssignment } from './spanish-assignment.js';
+import { assignmentCount, assignmentPage, assignmentRoute, assignmentSpeech, assignmentTitle, setupAssignment } from './spanish-assignment.js?v=2';
 import { subjects, lessons } from './content.js';
 
 const main = document.querySelector('main');
@@ -15,7 +15,7 @@ try {
 
 const solved = (id) => progress[id] === true;
 const count = (lesson) => lesson.questions.filter(({ id }) => solved(lesson.id + '/' + id)).length;
-const listen = (label = 'Read aloud', clip = '') => `<button class="listen" type="button" data-listen="${clip}"><span aria-hidden="true">◖))</span> ${label}</button>`;
+const listen = (label = 'Read aloud', clip = '', spanishText = '') => `<button class="listen" type="button" data-listen="${clip}"${spanishText ? ` data-say-es="${spanishText}"` : ''}><span aria-hidden="true">◖))</span> ${label}</button>`;
 const audioSettings = () => `<div class="audio-settings">
   <label>Reading speed <select data-speed><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
   <button class="listen" type="button" data-stop>Stop audio</button>
@@ -63,7 +63,7 @@ function questionCard(question, key) {
     <div class="section-head"><h3>${question.question}</h3>${listen('Read aloud', clip)}</div>
     <span class="saved" ${solved(key) ? '' : 'hidden'}>✓ Completed</span>
     <div class="choices" role="group" aria-label="Answer choices">${question.options.map((option, index) =>
-      `<button type="button" data-answer="${index}" aria-pressed="false">${option}</button>`).join('')}</div>
+      `<button type="button" data-answer="${index}" aria-pressed="false"${key === 'spanish' ? ' lang="es-MX"' : ''}>${option}</button>`).join('')}</div>
     <div class="hint"><button type="button" class="listen" data-hint aria-expanded="false">Show hint</button>
       <div data-hint-text data-read hidden><p>${question.hint}</p>${listen('Read hint', clip + '-hint')}</div></div>
     <div data-feedback-block data-read hidden><p class="feedback" data-feedback role="status"></p>${listen('Read feedback')}</div>
@@ -84,6 +84,18 @@ function mathAssignmentLink() {
     <a class="button" href="#${mathAssignment.route}">${count ? 'Continue math assignment' : 'Open math assignment'}</a></div>`;
 }
 
+const spanishVocabulary = [
+  ['Hola', 'Hello', 'hola'],
+  ['Gracias', 'Thank you', 'gracias'],
+  ['Adiós', 'Goodbye', 'adios']
+];
+
+function spanishVocabularyList() {
+  return `<ul class="pronunciation-list">${spanishVocabulary.map(([word, translation, clip]) =>
+    `<li><span><strong lang="es-MX">${word}</strong> · ${translation}</span>${listen('Hear ' + word, 'say-' + clip, word)}</li>`
+  ).join('')}</ul>`;
+}
+
 function subjectPage(subject) {
   const { activity } = subject;
   return `<a class="back" href="#subjects">All subjects</a>
@@ -92,7 +104,7 @@ function subjectPage(subject) {
     ${subject.id === 'mathematics' ? `<section class="panel"><h2>Math assignment</h2>${mathAssignmentLink()}</section>` : ''}
     ${subject.id === 'spanish' ? `<section class="panel"><h2>Writing assignment</h2>${spanishAssignmentLink()}</section>` : ''}
     ${activity ? `${audioSettings()}<section class="panel" data-read>
-      <div class="section-head"><h2>${activity.title}</h2>${listen('Read aloud', subject.id + '-intro')}</div><p>${activity.text}</p>
+      <div class="section-head"><h2>${activity.title}</h2>${listen('Read aloud', subject.id + '-intro')}</div>${subject.id === 'spanish' ? spanishVocabularyList() : `<p>${activity.text}</p>`}
     </section><section class="panel"><h2>Try it</h2>${questionCard(activity, subject.id)}</section>` :
     `<section class="panel"><h2>Science lessons</h2>${lessons.map(lesson => `
       <div class="lesson-row"><div><h3>${lesson.title}</h3><p>${lesson.summary}</p></div>${lessonLink(lesson)}</div>`).join('')}</section>`}`;
@@ -188,7 +200,7 @@ function speak(button) {
   stopAudio();
   const clip = button.dataset.listen;
   if (clip) {
-    const audio = new Audio(new URL('audio/' + clip + '.mp3?v=2', import.meta.url));
+    const audio = new Audio(new URL('audio/' + clip + '.mp3?v=3', import.meta.url));
     activeAudio = audio;
     audio.playbackRate = Number(readingSpeed);
     audio.onended = () => {
@@ -210,7 +222,9 @@ function speakWithDevice(button) {
     button.textContent = 'Audio unavailable';
     return;
   }
-  const assignmentPassage = assignmentSpeech(button);
+  const assignmentPassage = button.dataset.sayEs
+    ? { text: button.dataset.sayEs, lang: 'es-MX' }
+    : assignmentSpeech(button);
   const copy = button.closest('[data-read]')?.cloneNode(true);
   if (!assignmentPassage && !copy) return;
   copy?.querySelectorAll('[data-listen], [data-hint], [hidden], progress, [aria-hidden="true"]').forEach(element => element.remove());

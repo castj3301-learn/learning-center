@@ -175,3 +175,7 @@ input[data-math-draft] { min-height: 44px; width: min(122px, 100%); padding: 8px
 @media print {
   .math-paper-problem { break-inside: avoid; }
 }
+
+.pronunciation-list, .assignment-help .pronunciation-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.pronunciation-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.assignment-help .pronunciation-list li span { margin-inline-start: 0; }

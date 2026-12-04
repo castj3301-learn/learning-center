@@ -20,11 +20,11 @@ const scenes = [
   ['🐕 🚪', 'A dog closes the door.']
 ];
 const wordBank = [
-  ['abre → abro', 'she opens → I open'],
-  ['cierra → cierro', 'she closes → I close'],
-  ['camina → camino', 'she walks → I walk'],
-  ['su → mi', 'her → my'],
-  ['yo', 'I']
+  ['abre → abro', 'she opens → I open', 'abre-abro'],
+  ['cierra → cierro', 'she closes → I close', 'cierra-cierro'],
+  ['camina → camino', 'she walks → I walk', 'camina-camino'],
+  ['su → mi', 'her → my', 'su-mi'],
+  ['yo', 'I', 'yo']
 ];
 const rewritePrompt = 'Rewrite the whole story in Spanish as if you were Teakia telling it about yourself.';
 
@@ -70,9 +70,12 @@ export function assignmentPage(listen, audioSettings) {
       </article>
       <div class="assignment-help">
         <h3>Word bank</h3>
-        <ul>${wordBank.map(([es, en]) => `<li><strong lang="es">${es}</strong> <span>${en}</span></li>`).join('')}</ul>
+        <ul class="pronunciation-list">${wordBank.map(([es, en, clip]) =>
+          `<li><span><strong lang="es-MX">${es}</strong> · ${en}</span>${listen('Hear ' + es.replace(' → ', ' and '), 'say-' + clip, es.replace(' → ', '. '))}</li>`
+        ).join('')}</ul>
         <details><summary>See a worked example</summary>
-        <p lang="es"><strong>Third person:</strong> Ana abre su mochila.<br><strong>First person:</strong> Abro mi mochila.</p>
+        <p><strong>Third person:</strong> <span lang="es-MX">Ana abre su mochila.</span><br><strong>First person:</strong> <span lang="es-MX">Abro mi mochila.</span></p>
+        ${listen('Hear the example in Spanish', 'door-example-es', 'Ana abre su mochila. Abro mi mochila.')}
         <p>Change <span lang="es">abre</span> to <span lang="es">abro</span> and <span lang="es">su</span> to <span lang="es">mi</span>. In Spanish, you can leave out <span lang="es">yo</span> when the verb already shows who is speaking.</p></details>
       </div>
       <label class="answer-label" for="door-rewrite">Your first-person rewrite</label>
@@ -81,7 +84,7 @@ export function assignmentPage(listen, audioSettings) {
     <section class="panel">
       <div data-read><div class="section-head"><h2>2. Write a story from six scenes</h2>${listen('Read directions', 'door-scenes-directions')}</div>
       <p>Write one or more Spanish sentences for each scene. Read your sentences together and check that they tell one story in order.</p></div>
-      <div class="assignment-help"><details><summary>Get a writing hint</summary><p>Try <span lang="es">primero</span> (first), <span lang="es">luego</span> (then), or <span lang="es">por fin</span> (finally) to connect events. Choose either a narrator who says <span lang="es">yo</span> or a narrator who describes the characters.</p></details></div>
+      <div class="assignment-help"><details><summary>Get a writing hint</summary><p>Try <span lang="es">primero</span> (first), <span lang="es">luego</span> (then), or <span lang="es">por fin</span> (finally) to connect events. Choose either a narrator who says <span lang="es">yo</span> or a narrator who describes the characters.</p>${listen('Hear the connecting words', 'door-connectors-es', 'Primero. Luego. Por fin.')}</details></div>
       <div class="scene-grid">${scenes.map(([icon, prompt], index) => `<article class="scene">
         <div data-read><div class="scene-icon" aria-hidden="true">${icon}</div><div class="section-head"><h3>Scene ${index + 1}</h3>${listen('Read scene', 'door-scene-' + (index + 1))}</div>
         <p>${prompt}</p></div>
@@ -104,7 +107,7 @@ export function assignmentPage(listen, audioSettings) {
 export function assignmentSpeech(button) {
   return button.dataset.listen === 'door-story' ? {
     text: story.join(' ').replaceAll('|', ''),
-    lang: 'es'
+    lang: 'es-MX'
   } : null;
 }
 
