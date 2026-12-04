@@ -1,3 +1,4 @@
+import * as mathAssignment from './math-expressions.js';
 import { assignmentCount, assignmentPage, assignmentRoute, assignmentSpeech, assignmentTitle, setupAssignment } from './spanish-assignment.js';
 import { subjects, lessons } from './content.js';
 
@@ -76,11 +77,19 @@ function spanishAssignmentLink() {
     <a class="button" href="#${assignmentRoute}">${count ? 'Continue assignment' : 'Open assignment'}</a></div>`;
 }
 
+function mathAssignmentLink() {
+  const count = mathAssignment.count();
+  return `<div class="lesson-row"><div><h3>${mathAssignment.title}</h3>
+    <p>${count ? count + ' of 19 problems answered' : 'Practice order of operations, grouping, and word problems.'}</p></div>
+    <a class="button" href="#${mathAssignment.route}">${count ? 'Continue math assignment' : 'Open math assignment'}</a></div>`;
+}
+
 function subjectPage(subject) {
   const { activity } = subject;
   return `<a class="back" href="#subjects">All subjects</a>
     <div class="page-banner ${subject.color}"><span class="tile-icon" aria-hidden="true">${subject.icon}</span>
       <h1>${subject.name}</h1><p>${subject.description}</p></div>
+    ${subject.id === 'mathematics' ? `<section class="panel"><h2>Math assignment</h2>${mathAssignmentLink()}</section>` : ''}
     ${subject.id === 'spanish' ? `<section class="panel"><h2>Writing assignment</h2>${spanishAssignmentLink()}</section>` : ''}
     ${activity ? `${audioSettings()}<section class="panel" data-read>
       <div class="section-head"><h2>${activity.title}</h2>${listen('Read aloud', subject.id + '-intro')}</div><p>${activity.text}</p>
@@ -98,7 +107,7 @@ function review() {
       <p>${count(lesson)} of ${lesson.questions.length} practice questions completed</p>
       <progress aria-label="${lesson.title} progress" max="${lesson.questions.length}" value="${count(lesson)}"></progress></div>
       ${lessonLink(lesson)}</div>`).join('')}
-    </section><section class="panel"><h2>Writing assignment</h2>${spanishAssignmentLink()}</section><section class="panel"><h2>Quick practice</h2><ul class="review-list">
+    </section><section class="panel"><h2>Assignments</h2>${mathAssignmentLink()}${spanishAssignmentLink()}</section><section class="panel"><h2>Quick practice</h2><ul class="review-list">
       ${subjects.filter(subject => subject.activity).map(subject => `<li><a href="#${subject.id}">${subject.activity.title}</a>
         <span>${solved(subject.id) ? '✓ Completed' : 'Ready to try'}</span></li>`).join('')}
     </ul></section>`;
@@ -229,16 +238,19 @@ function render(moveFocus = false) {
   const lesson = route === 'lesson' && lessons.find(item => item.id === lessonId);
   const subject = subjects.find(item => item.id === route);
   const assignment = route + '/' + lessonId === assignmentRoute;
-  const view = assignment ? assignmentRoute : lesson ? 'lesson/' + lesson.id : subject?.id || 'home';
+  const math = route + '/' + lessonId === mathAssignment.route;
+  const view = math ? mathAssignment.route : assignment ? assignmentRoute : lesson ? 'lesson/' + lesson.id : subject?.id || 'home';
   if (view !== currentView) {
     stopAudio();
     currentView = view;
-    main.innerHTML = assignment ? assignmentPage(listen, audioSettings) : lesson ? lessonPage(lesson) : view === 'review' ? review() : subject ? subjectPage(subject) : home();
+    window.onbeforeprint = null;
+    main.innerHTML = math ? mathAssignment.page(listen, audioSettings) : assignment ? assignmentPage(listen, audioSettings) : lesson ? lessonPage(lesson) : view === 'review' ? review() : subject ? subjectPage(subject) : home();
     const speed = main.querySelector('[data-speed]');
     if (speed) speed.value = readingSpeed;
     if (lesson?.cartLab) updateCart();
     if (assignment) setupAssignment(main);
-    document.title = (assignment ? assignmentTitle : lesson?.title || subject?.name || 'Learning Center') + ' · Grade 6';
+    if (math) mathAssignment.setup(main);
+    document.title = (math ? mathAssignment.title : assignment ? assignmentTitle : lesson?.title || subject?.name || 'Learning Center') + ' · Grade 6';
     document.querySelectorAll('[data-nav]').forEach(link => {
       if (link.dataset.nav === view) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');

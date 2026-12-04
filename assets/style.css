@@ -164,3 +164,14 @@ textarea[data-draft] { display: block; width: 100%; padding: 11px; font: inherit
   .assignment-paper h3 { font-size: 12pt; break-after: avoid; }
   .paper-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+
+.math-problem { background: #f4f0fc; }
+.math-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 8px; }
+.math-step select { max-width: 100%; }
+input[data-math-draft] { min-height: 44px; width: min(122px, 100%); padding: 8px; font: inherit; color: var(--ink); border: 1px solid #8f7dad; border-radius: 8px; }
+.math-hint { margin-block: 12px; }
+.math-hint summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-weight: 700; }
+.garden-diagram { display: block; width: min(100%, 250px); }
+@media print {
+  .math-paper-problem { break-inside: avoid; }
+}
