@@ -170,7 +170,7 @@ function speak(button) {
   stopAudio();
   const clip = button.dataset.listen;
   if (clip) {
-    const audio = new Audio(new URL('audio/' + clip + '.mp3', import.meta.url));
+    const audio = new Audio(new URL('audio/' + clip + '.mp3?v=2', import.meta.url));
     activeAudio = audio;
     audio.playbackRate = Number(readingSpeed);
     audio.onended = () => {
