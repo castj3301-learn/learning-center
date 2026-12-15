@@ -101,7 +101,7 @@ function subjectPage(subject) {
   return `<a class="back" href="#subjects">All subjects</a>
     <div class="page-banner ${subject.color}"><span class="tile-icon" aria-hidden="true">${subject.icon}</span>
       <h1>${subject.name}</h1><p>${subject.description}</p></div>
-    ${subject.id === 'mathematics' ? `<section class="panel"><h2>Math assignment</h2>${mathAssignmentLink()}</section>` : ''}
+    ${subject.id === 'mathematics' ? `<section class="panel"><h2>Math assignment</h2>${mathAssignmentLink()}<div class="lesson-row"><div><h3>Generate equivalent expressions</h3><p>Lesson 3-6: distribute, factor, combine like terms and check page 165.</p></div><a class="button" href="equivalent-expressions.html">Open lesson</a></div></section>` : ''}
     ${subject.id === 'spanish' ? `<section class="panel"><h2>Writing assignment</h2>${spanishAssignmentLink()}</section>` : ''}
     ${activity ? `${audioSettings()}<section class="panel" data-read>
       <div class="section-head"><h2>${activity.title}</h2>${listen('Read aloud', subject.id + '-intro')}</div>${subject.id === 'spanish' ? spanishVocabularyList() : `<p>${activity.text}</p>`}
@@ -119,7 +119,7 @@ function review() {
       <p>${count(lesson)} of ${lesson.questions.length} practice questions completed</p>
       <progress aria-label="${lesson.title} progress" max="${lesson.questions.length}" value="${count(lesson)}"></progress></div>
       ${lessonLink(lesson)}</div>`).join('')}
-    </section><section class="panel"><h2>Assignments</h2>${mathAssignmentLink()}${spanishAssignmentLink()}</section><section class="panel"><h2>Quick practice</h2><ul class="review-list">
+    </section><section class="panel"><h2>Assignments</h2>${mathAssignmentLink()}<div class="lesson-row"><div><h3>Generate equivalent expressions</h3><p>Lesson 3-6: distribute, factor, combine like terms and check page 165.</p></div><a class="button" href="equivalent-expressions.html">Open lesson</a></div>${spanishAssignmentLink()}</section><section class="panel"><h2>Quick practice</h2><ul class="review-list">
       ${subjects.filter(subject => subject.activity).map(subject => `<li><a href="#${subject.id}">${subject.activity.title}</a>
         <span>${solved(subject.id) ? '✓ Completed' : 'Ready to try'}</span></li>`).join('')}
     </ul></section>`;
