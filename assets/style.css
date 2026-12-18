@@ -179,3 +179,13 @@ input[data-math-draft] { min-height: 44px; width: min(122px, 100%); padding: 8px
 .pronunciation-list, .assignment-help .pronunciation-list { display: grid; gap: 8px; padding: 0; list-style: none; }
 .pronunciation-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .assignment-help .pronunciation-list li span { margin-inline-start: 0; }
+
+/* Shared narration controls */
+.narration-controls { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.narration-controls label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.narration-controls select { max-width: 100%; min-height: 44px; font: inherit; }
+.narration-controls input[type="range"] { width: min(140px, 100%); accent-color: var(--purple); }
+.narration-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.narration-controls button:disabled { opacity: .5; cursor: not-allowed; }
+.narration-status { flex-basis: 100%; font-size: .9rem; color: var(--muted); }
+@media print { .narration-controls { display: none !important; } }

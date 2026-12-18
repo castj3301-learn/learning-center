@@ -3,7 +3,6 @@ import { assignmentCount, assignmentPage, assignmentRoute, assignmentSpeech, ass
 import { subjects, lessons } from './content.js';
 
 const main = document.querySelector('main');
-const speechStatus = document.querySelector('#speech-status');
 const storageKey = 'learning-center-v1';
 let progress = {};
 try {
@@ -16,10 +15,8 @@ try {
 const solved = (id) => progress[id] === true;
 const count = (lesson) => lesson.questions.filter(({ id }) => solved(lesson.id + '/' + id)).length;
 const listen = (label = 'Read aloud', clip = '', spanishText = '') => `<button class="listen" type="button" data-listen="${clip}"${spanishText ? ` data-say-es="${spanishText}"` : ''}><span aria-hidden="true">◖))</span> ${label}</button>`;
-const audioSettings = () => `<div class="audio-settings">
-  <label>Reading speed <select data-speed><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
-  <button class="listen" type="button" data-stop>Stop audio</button>
-</div>`;
+const narrator = window.LearningNarrator;
+const audioSettings = () => narrator.controlsHTML();
 
 function lessonLink(lesson) {
   const total = count(lesson);
@@ -185,66 +182,20 @@ function lessonPage(lesson) {
 }
 
 let currentView;
-let readingSpeed = '1';
-let activeSpeech;
-let activeAudio;
-
-function stopAudio() {
-  activeSpeech = undefined;
-  activeAudio?.pause();
-  activeAudio = undefined;
-  window.speechSynthesis?.cancel();
-}
+function stopAudio() { narrator.stop('Choose a Read aloud button.', true); }
 
 function speak(button) {
-  stopAudio();
-  const clip = button.dataset.listen;
-  if (clip) {
-    const audio = new Audio(new URL('audio/' + clip + '.mp3?v=3', import.meta.url));
-    activeAudio = audio;
-    audio.playbackRate = Number(readingSpeed);
-    audio.onended = () => {
-      if (activeAudio === audio) speechStatus.textContent = 'Reading finished.';
-    };
-    audio.play().then(() => {
-      if (activeAudio === audio) speechStatus.textContent = 'Reading aloud.';
-    }).catch(() => {
-      if (activeAudio === audio) speakWithDevice(button);
-    });
-    return;
-  }
-  speakWithDevice(button);
-}
-
-function speakWithDevice(button) {
-  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-    speechStatus.textContent = 'Read aloud is unavailable in this browser.';
-    button.textContent = 'Audio unavailable';
-    return;
-  }
   const assignmentPassage = button.dataset.sayEs
     ? { text: button.dataset.sayEs, lang: 'es-MX' }
     : assignmentSpeech(button);
   const copy = button.closest('[data-read]')?.cloneNode(true);
   if (!assignmentPassage && !copy) return;
-  copy?.querySelectorAll('[data-listen], [data-hint], [hidden], progress, [aria-hidden="true"]').forEach(element => element.remove());
-  const passage = assignmentPassage?.text ?? [...copy.querySelectorAll('h1, h2, h3, p, li, [data-answer]')]
-    .map(element => element.textContent.trim()).filter(Boolean).join('. ')
-    .replace(/m\/s²/g, 'meters per second squared').replace(/\bkg\b/g, 'kilograms')
-    .replace(/(\d) N\b/g, '$1 newtons').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/=/g, ' equals ');
-  stopAudio();
-  const utterance = new SpeechSynthesisUtterance(passage);
-  utterance.lang = assignmentPassage?.lang || 'en-US';
-  utterance.rate = Number(readingSpeed);
-  activeSpeech = utterance;
-  speechStatus.textContent = 'Reading aloud.';
-  utterance.onend = () => {
-    if (activeSpeech === utterance) speechStatus.textContent = 'Reading finished.';
-  };
-  utterance.onerror = () => {
-    if (activeSpeech === utterance) speechStatus.textContent = 'Audio could not play. Check that your device has a speech voice installed.';
-  };
-  window.speechSynthesis.speak(utterance);
+  copy?.querySelectorAll('[data-listen], [data-hint], [hidden], progress, [aria-hidden="true"], [data-narration-controls]').forEach(element => element.remove());
+  const passage = assignmentPassage?.text ?? (button.dataset.listen === 'spanish-intro'
+    ? subjects.find(subject => subject.id === 'spanish').activity.text
+    : [...copy.querySelectorAll('h1, h2, h3, p, li, [data-answer]')]
+      .map(element => element.textContent.trim()).filter(Boolean).join('. '));
+  narrator.speak(passage, assignmentPassage?.lang || 'en-US');
 }
 
 function render(moveFocus = false) {
@@ -259,8 +210,7 @@ function render(moveFocus = false) {
     currentView = view;
     window.onbeforeprint = null;
     main.innerHTML = math ? mathAssignment.page(listen, audioSettings) : assignment ? assignmentPage(listen, audioSettings) : lesson ? lessonPage(lesson) : view === 'review' ? review() : subject ? subjectPage(subject) : home();
-    const speed = main.querySelector('[data-speed]');
-    if (speed) speed.value = readingSpeed;
+    narrator.mount();
     if (lesson?.cartLab) updateCart();
     if (assignment) setupAssignment(main);
     if (math) mathAssignment.setup(main);
@@ -291,10 +241,6 @@ function updateCart() {
 }
 
 main.addEventListener('change', (event) => {
-  if (event.target.matches('[data-speed]')) {
-    readingSpeed = event.target.value;
-    if (activeAudio) activeAudio.playbackRate = Number(readingSpeed);
-  }
   if (event.target.matches('[data-force], [data-mass]')) updateCart();
 });
 
@@ -302,10 +248,6 @@ main.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.hasAttribute('data-listen')) speak(button);
-  if (button.hasAttribute('data-stop')) {
-    stopAudio();
-    speechStatus.textContent = 'Audio stopped.';
-  }
   const lesson = lessons.find(item => currentView === 'lesson/' + item.id);
   if (button.dataset.term && lesson) {
     const item = lesson.formulas[button.dataset.term];
@@ -355,5 +297,4 @@ document.querySelector('.skip').addEventListener('click', (event) => {
   main.focus();
 });
 window.addEventListener('hashchange', () => render(true));
-window.addEventListener('pagehide', stopAudio);
 render();
